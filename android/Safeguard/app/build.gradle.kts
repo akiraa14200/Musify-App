@@ -6,7 +6,7 @@ android {
     namespace = "com.streamgurd.browser"
     compileSdk = 35
     defaultConfig {
-        applicationId = "com.streamgurd.browser"
+        applicationId = "com.ryko.safeguard"
         minSdk = 23
         targetSdk = 35
         versionCode = 1
