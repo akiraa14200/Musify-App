@@ -305,7 +305,14 @@ class MainActivity : Activity() {
             setContent {
                 MaterialExpressiveHome(
                     protectionEnabled = blocking,
-                    onAddWebsite = ::addLink,
+                    savedSites = saved(),
+                    animeSites = cachedCatalogue("Anime").map { it.name to it.url },
+                    mangaSites = cachedCatalogue("Manga").map { it.name to it.url },
+                    onOpenWebsite = ::open,
+                    onBrowse = {
+                        val last = prefs.getString("last_url", null)
+                        if (last.isNullOrBlank()) addLink() else open(last)
+                    },
                     onCatalogue = ::showCatalogue,
                     onMusic = ::showMusicPlayer,
                     onSaved = ::showSaved,
@@ -859,8 +866,7 @@ class MainActivity : Activity() {
             override fun shouldInterceptRequest(view: WebView?, request: WebResourceRequest?): WebResourceResponse? {
                 val uri = request?.url ?: return null
                 val h = uri.host?.lowercase(Locale.ROOT) ?: return null
-                val sameSite = isTrustedSiteHost(h)
-                val denied = blocking && !sameSite && blocked.any { h == it || h.endsWith(".$it") }
+                val denied = blocking && isBlockedHost(h)
                 return if(denied) WebResourceResponse("text/plain","utf-8",204,"Blocked", emptyMap(),java.io.ByteArrayInputStream(ByteArray(0)))
                     else super.shouldInterceptRequest(view,request)
             }
@@ -880,9 +886,8 @@ class MainActivity : Activity() {
                 // and other subframe resources remain available unless their host is blocked.
                 if (request.isForMainFrame) {
                     val destination = uri.host?.lowercase(Locale.ROOT) ?: return true
-                    val isKnownAdHost = blocked.any { destination == it || destination.endsWith(".$it") }
-                    if (isKnownAdHost || !isTrustedSiteHost(destination)) {
-                        status.text = "BLOCKED REDIRECT · $destination"
+                    if (blocking && isBlockedHost(destination)) {
+                        status.text = "BLOCKED REQUEST · $destination"
                         return true
                     }
                 }
@@ -895,9 +900,8 @@ class MainActivity : Activity() {
                 val scheme = uri.scheme?.lowercase(Locale.ROOT) ?: return true
                 if (scheme !in listOf("http", "https")) return true
                 val destination = uri.host?.lowercase(Locale.ROOT) ?: return true
-                val isKnownAdHost = blocked.any { destination == it || destination.endsWith(".$it") }
-                if (isKnownAdHost || !isTrustedSiteHost(destination)) {
-                    status.text = "BLOCKED REDIRECT · $destination"
+                if (blocking && isBlockedHost(destination)) {
+                    status.text = "BLOCKED REQUEST · $destination"
                     return true
                 }
                 return false
@@ -926,11 +930,27 @@ class MainActivity : Activity() {
         val target = canonicalHost(destination)
         return trusted.isNotBlank() && (target == trusted || target.endsWith(".$trusted"))
     }
+
+    private fun isBlockedHost(destination: String): Boolean {
+        val target = canonicalHost(destination)
+        return blocked.any { target == it || target.endsWith(".$it") }
+    }
     private fun normalized(raw: String): String? {
         var value = raw.trim()
         if(value.isEmpty()) return null
-        if(!value.contains("://")) value = "https://$value"
-        return try { val u = URI(value); if(u.scheme in listOf("http","https") && !u.host.isNullOrBlank()) value else null } catch (_: Exception) { null }
+        if (!value.contains("://")) {
+            val looksLikeHost = value.contains(".") && !value.contains(" ")
+            if (!looksLikeHost) {
+                val query = java.net.URLEncoder.encode(value, "UTF-8")
+                value = "https://www.google.com/search?q=$query"
+            } else {
+                value = "https://$value"
+            }
+        }
+        return try {
+            val u = URI(value)
+            if (u.scheme in listOf("http", "https") && !u.host.isNullOrBlank()) u.toString() else null
+        } catch (_: Exception) { null }
     }
     private fun open(raw: String) {
         val value = normalized(raw)
