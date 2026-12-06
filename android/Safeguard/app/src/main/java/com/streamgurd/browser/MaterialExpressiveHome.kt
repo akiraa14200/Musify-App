@@ -1,5 +1,6 @@
 package com.streamgurd.browser
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -61,6 +62,7 @@ private enum class MainTab(val label: String, val symbol: String) {
 @Composable
 fun MaterialExpressiveHome(
     protectionEnabled: Boolean,
+    browserVisible: Boolean,
     savedSites: List<String>,
     animeSites: List<Pair<String, String>>,
     mangaSites: List<Pair<String, String>>,
@@ -77,6 +79,10 @@ fun MaterialExpressiveHome(
     var protected by remember(protectionEnabled) { mutableStateOf(protectionEnabled) }
     var address by remember { mutableStateOf("") }
     var category by remember { mutableStateOf("Anime") }
+
+    BackHandler(enabled = !browserVisible && tab != MainTab.HOME) {
+        tab = MainTab.HOME
+    }
 
     MaterialTheme(colorScheme = darkColorScheme(
         background = Ink, surface = Panel, surfaceVariant = Raised,
