@@ -15,6 +15,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.webkit.*
+import androidx.compose.ui.platform.ComposeView
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import android.widget.*
 import java.net.URI
 import java.net.HttpURLConnection
@@ -55,7 +57,7 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private lateinit var url: EditText
     private lateinit var status: TextView
-    private lateinit var homePanel: LinearLayout
+    private lateinit var homePanel: View
     private lateinit var headerBar: LinearLayout
     private lateinit var addressBar: LinearLayout
     private lateinit var actionRow: LinearLayout
@@ -298,22 +300,25 @@ class MainActivity : Activity() {
         statusRow.addView(status)
         contentLayout.addView(statusRow, LinearLayout.LayoutParams(-1, dp(17)))
 
-        homePanel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(18), dp(18), dp(18), dp(18))
-            background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(Color.rgb(43, 46, 49), Color.rgb(25, 27, 29))).apply { cornerRadius = dp(24).toFloat(); setStroke(dp(1), Color.rgb(105, 109, 113)) }
+        homePanel = ComposeView(this).apply {
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+            setContent {
+                MaterialExpressiveHome(
+                    protectionEnabled = blocking,
+                    onAddWebsite = ::addLink,
+                    onCatalogue = ::showCatalogue,
+                    onMusic = ::showMusicPlayer,
+                    onSaved = ::showSaved,
+                    onMenu = ::menu,
+                    onToggleProtection = {
+                        blocking = !blocking
+                        prefs.edit().putBoolean("blocking", blocking).apply()
+                        web.reload()
+                    },
+                    onHideControls = ::toggleBrowserChrome
+                )
+            }
         }
-        val heroIcon = TextView(this).apply { text = "🏴‍☠️"; textSize = 34f; gravity = Gravity.CENTER; setTextColor(accent); background = GradientDrawable().apply { setColor(Color.rgb(58, 61, 64)); cornerRadius = dp(20).toFloat() } }
-        homePanel.addView(heroIcon, LinearLayout.LayoutParams(dp(62), dp(62)).apply { gravity = Gravity.CENTER; bottomMargin = dp(14) })
-        homePanel.addView(text("Set sail across the web.", 21f, Color.WHITE, true).apply { gravity = Gravity.CENTER })
-        homePanel.addView(text("Your browser, your choice. Strawhat Pirate filters known ad and tracker domains and helps stop unwanted redirects.", 12f, Color.rgb(164, 180, 207)).apply { gravity = Gravity.CENTER; setLineSpacing(dp(3).toFloat(), 1f); setPadding(dp(4), dp(9), dp(4), dp(16)) })
-        val featureRow = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        featureRow.addView(featureChip("◉ Tracker filter"), LinearLayout.LayoutParams(0, dp(34), 1f).apply { rightMargin = dp(4) })
-        featureRow.addView(featureChip("↗ Redirect guard"), LinearLayout.LayoutParams(0, dp(34), 1f).apply { leftMargin = dp(4) })
-        homePanel.addView(featureRow)
-        val entryActions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        entryActions.addView(actionButton("＋ ADD WEBSITE", true) { addLink() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { rightMargin = dp(5) })
-        entryActions.addView(actionButton("☷ SITE CATALOGUE", false) { showCatalogue() }, LinearLayout.LayoutParams(0, dp(48), 1f).apply { leftMargin = dp(5) })
-        homePanel.addView(entryActions, LinearLayout.LayoutParams(-1, dp(48)).apply { topMargin = dp(18) })
         contentLayout.addView(homePanel, LinearLayout.LayoutParams(-1, 0, 1f))
 
         web = WebView(this)
