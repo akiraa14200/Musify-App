@@ -1,7 +1,10 @@
 package com.streamgurd.browser
 
 import android.annotation.SuppressLint
-import android.app.Activity
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import android.app.AlertDialog
 import android.graphics.Color
 import android.graphics.Typeface
@@ -24,7 +27,7 @@ import java.net.URL
 import java.util.Locale
 import android.os.SystemClock
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private data class SiteEntry(val name: String, val url: String, val category: String)
     private data class MusicTrack(val id: String, val title: String, val artist: String, val album: String, val duration: Int, val stream: String, val image: String)
     private var musicPlayer: androidx.media3.exoplayer.ExoPlayer? = null
@@ -54,6 +57,7 @@ class MainActivity : Activity() {
     private lateinit var contentLayout: LinearLayout
     private lateinit var peekButton: TextView
     private var chromeVisible = true
+    private var browserVisible by mutableStateOf(false)
     private lateinit var web: WebView
     private lateinit var url: EditText
     private lateinit var status: TextView
@@ -305,6 +309,7 @@ class MainActivity : Activity() {
             setContent {
                 MaterialExpressiveHome(
                     protectionEnabled = blocking,
+                    browserVisible = browserVisible,
                     savedSites = saved(),
                     animeSites = cachedCatalogue("Anime").map { it.name to it.url },
                     mangaSites = cachedCatalogue("Manga").map { it.name to it.url },
@@ -958,6 +963,7 @@ class MainActivity : Activity() {
         trustedHost = canonicalHost(hostOf(value))
         lastUserTouchAt = 0L
         host = hostOf(value)
+        browserVisible = true
         homePanel.visibility = View.GONE
         web.visibility = View.VISIBLE
         url.setText(value)
@@ -965,6 +971,7 @@ class MainActivity : Activity() {
         web.loadUrl(value)
     }
     private fun showHome() {
+        browserVisible = false
         web.visibility = View.GONE
         homePanel.visibility = View.VISIBLE
         setBrowserChromeVisible(true)
